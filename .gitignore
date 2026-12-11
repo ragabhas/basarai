@@ -236,3 +236,6 @@ credentials.json
 .agents/
 .specs/
 .specify
+
+# Local root CA for TLS-inspecting proxies (see Makefile EXTRA_CA_CERT)
+certs/

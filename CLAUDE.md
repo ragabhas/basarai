@@ -57,7 +57,7 @@ Python 3.13 (backend), TypeScript 5.x (frontend): Follow standard conventions
 
 ## Supabase
 
-- Remote Supabase only — no local Supabase. Connect via `supabase link --project-ref <ref>`, push migrations with `supabase db push`
+- Remote Supabase only — no local Supabase. Connect via `supabase link --project-ref <ref>`, push migrations with `supabase db push --remote` (CLI 3.x defaults `db push` to the local stack; without `--remote` it fails with ECONNREFUSED 127.0.0.1:54322)
 - Migrations: `supabase/migrations/`; config: `supabase/config.toml`
 
 ### CRITICAL: API Key Migration (2026-03)

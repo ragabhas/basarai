@@ -1,9 +1,17 @@
+# syntax=docker/dockerfile:1
+
+# Optional build secret "extra_ca": a PEM root CA to trust while downloading
+# packages (for TLS-inspecting proxies). It is never written into the final image.
+# Pass it with: docker build --secret id=extra_ca,src=certs/extra-ca.pem ...
+
 FROM node:20-slim AS frontend-builder
 
 WORKDIR /app/frontend
 
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+RUN --mount=type=secret,id=extra_ca \
+    if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi && \
+    npm ci
 
 COPY frontend/ ./
 
@@ -12,23 +20,34 @@ ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 
-RUN npm run build
+RUN --mount=type=secret,id=extra_ca \
+    if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi && \
+    npm run build
 
 FROM python:3.13-slim AS backend-builder
 
 WORKDIR /app/backend
 
 COPY backend/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=secret,id=extra_ca \
+    if [ -f /run/secrets/extra_ca ]; then \
+      cp /run/secrets/extra_ca /usr/local/share/ca-certificates/extra-ca.crt && update-ca-certificates; \
+    fi && \
+    pip install --no-cache-dir -r requirements.txt
 
 FROM python:3.13-slim AS runtime
 
-RUN apt-get update && \
+RUN --mount=type=secret,id=extra_ca \
+    if [ -f /run/secrets/extra_ca ]; then \
+      cp /run/secrets/extra_ca /usr/local/share/ca-certificates/extra-ca.crt && update-ca-certificates; \
+    fi && \
+    apt-get update && \
     apt-get install -y --no-install-recommends curl && \
     curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
     apt-get install -y --no-install-recommends nodejs tini && \
     apt-get purge -y curl && apt-get autoremove -y && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    rm -f /usr/local/share/ca-certificates/extra-ca.crt && update-ca-certificates --fresh
 
 RUN useradd --create-home appuser
 

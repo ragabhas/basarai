@@ -51,10 +51,11 @@ async function loadBrand(brandId: string): Promise<Brand> {
 }
 
 export default async function BrandGeneratorPage({
-  params,
+  params: paramsPromise,
 }: {
-  params: { brandId: string }
+  params: Promise<{ brandId: string }>
 }) {
+  const params = await paramsPromise
   const { brandId } = params
   const brand = await loadBrand(brandId)
   return (

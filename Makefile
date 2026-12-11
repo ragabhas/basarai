@@ -5,6 +5,9 @@ SHELL := /bin/bash
 IMAGE_NAME ?= basarai
 CONTAINER_NAME ?= basarai-app
 APP_PORT ?= 3001
+# Optional root CA for TLS-inspecting proxies, passed to docker build as a secret.
+EXTRA_CA_CERT ?= $(wildcard certs/extra-ca.pem)
+comma := ,
 
 # Docker
 build:
@@ -14,6 +17,7 @@ build:
 	docker build \
 		--build-arg NEXT_PUBLIC_SUPABASE_URL=$${NEXT_PUBLIC_SUPABASE_URL} \
 		--build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY} \
+		$(if $(EXTRA_CA_CERT),--secret id=extra_ca$(comma)src=$(EXTRA_CA_CERT)) \
 		-t $(IMAGE_NAME):latest .
 
 up: build

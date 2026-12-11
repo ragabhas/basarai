@@ -80,11 +80,13 @@ async function ensureBrandAccess(brandId: string) {
 
 export default async function BrandLayout({
   children,
-  params,
+  params: paramsPromise,
 }: {
   children: React.ReactNode
-  params: { brandId: string }
+  params: Promise<{ brandId: string }>
 }) {
+  const params = await paramsPromise
+
   await ensureBrandAccess(params.brandId)
   return <>{children}</>
 }

@@ -8,8 +8,9 @@ const BACKEND_URL = process.env.NEXT_SERVER_API_URL ?? 'http://127.0.0.1:8000'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { brandId: string } },
+  { params: paramsPromise }: { params: Promise<{ brandId: string }> },
 ) {
+  const params = await paramsPromise
   const body = await request.text()
 
   const headers: Record<string, string> = {

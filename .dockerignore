@@ -25,3 +25,4 @@ coverage
 .mypy_cache
 supabase/.branches
 supabase/.temp
+certs

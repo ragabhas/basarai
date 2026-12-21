@@ -20,11 +20,28 @@ build:
 		$(if $(EXTRA_CA_CERT),--secret id=extra_ca$(comma)src=$(EXTRA_CA_CERT)) \
 		-t $(IMAGE_NAME):latest .
 
+# The image never ships EXTRA_CA_CERT. When it is set, the container also needs
+# it at run time: Next.js middleware and FastAPI call Clerk and Supabase over
+# HTTPS, and through the proxy every such call fails certificate checks (every
+# request then looks signed out). Mount the image's own root bundle plus the
+# extra CA, and point Node and Python at it.
+RUNTIME_CA_BUNDLE := certs/runtime-ca-bundle.pem
+CA_MOUNT := /etc/basarai/ca-bundle.pem
+
 up: build
-	docker run -d \
+	@set -e; \
+	ca_args=""; \
+	if [ -n "$(EXTRA_CA_CERT)" ]; then \
+		MSYS_NO_PATHCONV=1 docker run --rm --entrypoint cat $(IMAGE_NAME):latest /etc/ssl/certs/ca-certificates.crt > $(RUNTIME_CA_BUNDLE); \
+		cat "$(EXTRA_CA_CERT)" >> $(RUNTIME_CA_BUNDLE); \
+		host_bundle="$$(cd certs && (pwd -W 2>/dev/null || pwd))/$$(basename $(RUNTIME_CA_BUNDLE))"; \
+		ca_args="-v $$host_bundle:$(CA_MOUNT):ro -e NODE_EXTRA_CA_CERTS=$(CA_MOUNT) -e SSL_CERT_FILE=$(CA_MOUNT) -e REQUESTS_CA_BUNDLE=$(CA_MOUNT)"; \
+	fi; \
+	MSYS_NO_PATHCONV=1 docker run -d \
 		--name $(CONTAINER_NAME) \
 		-p $(APP_PORT):3000 \
 		--env-file backend/.env \
+		$$ca_args \
 		$(IMAGE_NAME):latest
 
 down:
